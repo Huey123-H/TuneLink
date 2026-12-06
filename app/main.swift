@@ -1032,7 +1032,7 @@ final class MainWindowController: NSObject {
             ("text.alignleft", "沉浸歌词", #selector(onToggleImmersive)),
             ("rectangle.on.rectangle", "网页舞台", #selector(onStage)),
             ("pin", "窗口置顶", #selector(onPin)),
-            ("wifi.slash", "禁止投播", #selector(onConnectToggle)),
+            ("wifi.slash", "投播开关", #selector(onConnectToggle)),
             ("power", "退出", #selector(onQuit)),
         ]
         let n = CGFloat(items.count)
@@ -1207,7 +1207,7 @@ final class MainWindowController: NSObject {
         b.image = NSImage(systemSymbolName: on ? "wifi" : "wifi.slash", accessibilityDescription: nil)?
             .withSymbolConfiguration(cfg)
         b.contentTintColor = on ? NSColor.systemGreen : NSColor.systemOrange
-        b.fastTip = on ? "禁止投播" : "允许投播"
+        b.fastTip = on ? "投播已开启，点击禁止" : "投播已关闭，点击开启"
         b.toolTip = b.fastTip
         b.needsDisplay = true
     }
