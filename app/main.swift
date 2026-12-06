@@ -1202,7 +1202,7 @@ final class MainWindowController: NSObject {
 
     private func updateConnectButton() {
         guard let b = connectButton else { return }
-        let on = Player.shared.snap.connected
+        let on = Player.shared.snap.connected && Player.shared.snap.online
         let cfg = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular)
         b.image = NSImage(systemSymbolName: on ? "wifi" : "wifi.slash", accessibilityDescription: nil)?
             .withSymbolConfiguration(cfg)
@@ -1506,6 +1506,8 @@ final class MainWindowController: NSObject {
 
     @objc func onConnectToggle() {
         let connected = Player.shared.snap.connected
+        Player.shared.snap.connected = !connected
+        updateConnectButton()
         Player.shared.send(connected ? "disconnect" : "reconnect")
     }
 
