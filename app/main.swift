@@ -134,7 +134,7 @@ window.stage={update:function(s){if(s.index!==undefined&&s.index!==lastIdx){last
 document.getElementById('fm').onclick=function(){fs=Math.max(0.75,fs-0.1);try{window.webkit.messageHandlers.font.postMessage(fs);}catch(e){}};
 document.getElementById('fp').onclick=function(){fs=Math.min(1.6,fs+0.1);try{window.webkit.messageHandlers.font.postMessage(fs);}catch(e){}};
 requestAnimationFrame(frame);
-</script></body></html>
+document.addEventListener('mousemove',function(){try{window.webkit.messageHandlers.hover.postMessage(1)}catch(e){}});</script></body></html>
 """#
 
 struct Snapshot {
@@ -304,6 +304,7 @@ final class TTMLParser: NSObject, XMLParserDelegate {
     private var spanEnd = 0.0
     private var spanText = ""
     private var pStart = 0.0
+    private var skipSpan = false
 
     private func parseTime(_ s: String?) -> Double? {
         guard var v = s?.trimmingCharacters(in: .whitespaces), !v.isEmpty else { return nil }
@@ -331,6 +332,8 @@ final class TTMLParser: NSObject, XMLParserDelegate {
             spanStart = parseTime(attributes["begin"]) ?? pStart
             spanEnd = parseTime(attributes["end"]) ?? spanStart
             spanText = ""
+            let role = attributes["ttm:role"] ?? attributes["role"] ?? ""
+            skipSpan = role.contains("x-translation") || role.contains("x-roman")
         }
     }
 
@@ -341,7 +344,9 @@ final class TTMLParser: NSObject, XMLParserDelegate {
     func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName: String?) {
         let n = local(elementName)
         if n == "span" && inSpan {
-            curSpans.append((spanStart, spanEnd, spanText))
+            if !skipSpan {
+                curSpans.append((spanStart, spanEnd, spanText))
+            }
             inSpan = false
         } else if n == "p" && inP {
             let text = curSpans.map { $0.2 }.joined()
@@ -1749,6 +1754,7 @@ final class ImmersiveView: NSView, WKScriptMessageHandler {
     private var tick: Timer?
     private var idleTimer: Timer?
     private var chromeHidden = false
+    private let chromeScrim = CAGradientLayer()
     private var trackArea: NSTrackingArea?
     private var posBase: Double = 0
     private var posAt: TimeInterval = 0
@@ -1769,6 +1775,13 @@ final class ImmersiveView: NSView, WKScriptMessageHandler {
     private func build() {
         layer?.backgroundColor = NSColor(calibratedWhite: 0.03, alpha: 1).cgColor
         layer?.isOpaque = true
+
+        chromeScrim.colors = [NSColor.black.withAlphaComponent(0).cgColor,
+                              NSColor.black.withAlphaComponent(0.55).cgColor]
+        chromeScrim.startPoint = CGPoint(x: 0.5, y: 1)
+        chromeScrim.endPoint = CGPoint(x: 0.5, y: 0)
+        chromeScrim.opacity = 0
+        layer?.addSublayer(chromeScrim)
 
         vignette.colors = [NSColor.black.withAlphaComponent(0.55).cgColor,
                            NSColor.clear.cgColor,
@@ -2059,6 +2072,9 @@ final class ImmersiveView: NSView, WKScriptMessageHandler {
 
     func resetChrome() {
         hideChrome(false)
+        CATransaction.begin(); CATransaction.setAnimationDuration(0.2)
+        chromeScrim.opacity = 1
+        CATransaction.commit()
         scheduleHide()
     }
 
@@ -2070,6 +2086,10 @@ final class ImmersiveView: NSView, WKScriptMessageHandler {
     private func hideChrome(_ hidden: Bool) {
         guard hidden != chromeHidden else { return }
         chromeHidden = hidden
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(0.25)
+        chromeScrim.opacity = hidden ? 0 : 1
+        CATransaction.commit()
         var views: [NSView] = [titleLabel, artistLabel, progress, timeLabel, prevBtn, playBtn, nextBtn, exitBtn, styleButton, webButton] + modeButtons
         if let m = fontMinus { views.append(m) }
         if let p = fontPlus { views.append(p) }
@@ -2085,6 +2105,9 @@ final class ImmersiveView: NSView, WKScriptMessageHandler {
     override func layout() {
         super.layout()
         layoutSubviews()
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        chromeScrim.frame = CGRect(x: 0, y: 0, width: bounds.width, height: 190)
+        CATransaction.commit()
     }
 
     private func layoutForStyle(_ animated: Bool) {
@@ -2309,6 +2332,11 @@ final class ImmersiveView: NSView, WKScriptMessageHandler {
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "hover" {
+            showChrome()
+            scheduleHide()
+            return
+        }
         guard message.name == "font", let v = message.body as? Double else { return }
         webScale = max(0.75, min(1.6, CGFloat(v)))
         UserDefaults.standard.set(Double(webScale), forKey: "font.web")
@@ -2352,6 +2380,7 @@ final class ImmersiveView: NSView, WKScriptMessageHandler {
                 let cfg = WKWebViewConfiguration()
                 cfg.suppressesIncrementalRendering = true
                 cfg.userContentController.add(self, name: "font")
+                cfg.userContentController.add(self, name: "hover")
                 let wv = WKWebView(frame: bounds, configuration: cfg)
                 wv.autoresizingMask = [.width, .height]
                 wv.isHidden = false
