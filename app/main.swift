@@ -664,38 +664,6 @@ final class Player {
         }.resume()
     }
 
-    // MARK: 队列
-
-    func fetchQueue(completion: @escaping (String) -> Void) {
-        var req = URLRequest(url: base.appendingPathComponent("queue"))
-        req.timeoutInterval = 3
-        URLSession.shared.dataTask(with: req) { data, _, _ in
-            var text = "读取失败"
-            if let data, let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-                var lines: [String] = []
-                func name(_ d: [String: Any]?) -> String {
-                    guard let d else { return "—" }
-                    let t = d["title"] as? String ?? "—"
-                    let a = d["artist"] as? String ?? ""
-                    return a.isEmpty ? t : "\(t) — \(a)"
-                }
-                lines.append("正在播放")
-                lines.append("  " + name(o["current"] as? [String: Any]))
-                lines.append("")
-                lines.append("下一首")
-                lines.append("  " + name(o["next"] as? [String: Any]))
-                let hist = o["history"] as? [[String: Any]] ?? []
-                if !hist.isEmpty {
-                    lines.append("")
-                    lines.append("最近播放")
-                    for h in hist.prefix(12) { lines.append("  " + name(h)) }
-                }
-                text = lines.joined(separator: "\n")
-            }
-            DispatchQueue.main.async { completion(text) }
-        }.resume()
-    }
-
     // MARK: 控制
     func send(_ action: String, _ value: Any? = nil, relative: Bool = false) {
         var body: [String: Any] = ["action": action]
@@ -850,8 +818,6 @@ final class MainWindowController: NSObject {
     private var lastArt = ""
     private var currentLine = -1
     private var renderedKey = ""
-    private var queuePopover: NSPopover?
-    private var queueAnchor: NSView?
     private var connectButton: HoverButton?
     private var immersive: ImmersiveView!
     private var immersiveOn = false
@@ -1062,7 +1028,6 @@ final class MainWindowController: NSObject {
 
         let items: [(String, String, Selector)] = [
             ("folder", "打开文件夹", #selector(onFolder)),
-            ("list.bullet", "播放列表", #selector(onQueue)),
             ("arrow.clockwise", "重启服务", #selector(onRestart)),
             ("text.alignleft", "沉浸歌词", #selector(onToggleImmersive)),
             ("rectangle.on.rectangle", "网页舞台", #selector(onStage)),
@@ -1085,7 +1050,6 @@ final class MainWindowController: NSObject {
             b.action = item.2
             b.frame = NSRect(x: 8 + CGFloat(i) * (26 + gap), y: 9, width: 26, height: 26)
             bar.addSubview(b)
-            if i == 1 { queueAnchor = b }
             if item.1 == "窗口置顶" { pinButton = b }
             if item.2 == #selector(onConnectToggle) { connectButton = b }
         }
@@ -1240,9 +1204,9 @@ final class MainWindowController: NSObject {
         guard let b = connectButton else { return }
         let on = Player.shared.snap.connected
         let cfg = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular)
-        b.image = NSImage(systemSymbolName: on ? "wifi.slash" : "wifi", accessibilityDescription: nil)?
+        b.image = NSImage(systemSymbolName: on ? "wifi" : "wifi.slash", accessibilityDescription: nil)?
             .withSymbolConfiguration(cfg)
-        b.contentTintColor = on ? NSColor.labelColor.withAlphaComponent(0.72) : NSColor.systemOrange
+        b.contentTintColor = on ? NSColor.systemGreen : NSColor.systemOrange
         b.fastTip = on ? "断开连接" : "重新连接"
         b.toolTip = b.fastTip
         b.needsDisplay = true
@@ -1651,27 +1615,6 @@ final class MainWindowController: NSObject {
         }
     }
 
-    @objc func onQueue() {
-        guard let button = queueAnchor else { return }
-        if let pop = queuePopover, pop.isShown { pop.close(); return }
-        let pop = NSPopover()
-        pop.behavior = .transient
-        let vc = NSViewController()
-        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 300, height: 260))
-        scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
-        let tv = NSTextView(frame: NSRect(x: 0, y: 0, width: 300, height: 260))
-        tv.isEditable = false
-        tv.drawsBackground = false
-        tv.font = .systemFont(ofSize: 12.5)
-        tv.textContainerInset = NSSize(width: 12, height: 12)
-        scroll.documentView = tv
-        vc.view = scroll
-        pop.contentViewController = vc
-        Player.shared.fetchQueue { text in tv.string = text }
-        pop.show(relativeTo: button.bounds, of: button, preferredEdge: .maxY)
-        queuePopover = pop
-    }
 }
 
 
