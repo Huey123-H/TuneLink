@@ -478,6 +478,23 @@ class Engine:
                 except Exception:
                     pass
 
+    def _switch_next(self, uri, meta):
+        with self.lock:
+            if self.uri:
+                self.history.append((self.uri, self.meta))
+                self.history = self.history[-30:]
+            self._kill()
+            self.uri = uri
+            self.meta = meta or ""
+            self.duration = 0.0
+            self.stalled = False
+            self.paused_pos = 0.0
+            self.state = "PLAYING"
+            self.started = time.time()
+        self._spawn(0.0)
+        self.notify_state()
+        threading.Thread(target=self._probe_duration, args=(uri,), daemon=True).start()
+
     def _end_watch(self, p, uri):
         try:
             p.wait()
@@ -511,8 +528,7 @@ class Engine:
                 self.next_meta = ""
         if nxt:
             log("自动播放下一首:", nxt[:80])
-            self.set_uri(nxt, meta)
-            self.play()
+            self._switch_next(nxt, meta)
         else:
             self.notify_state()
             log("播放结束")
@@ -1112,7 +1128,9 @@ class Handler(BaseHTTPRequestHandler):
             e.stop()
             return build_soap_response(AVT, action, {})
         if action == "Seek":
-            e.seek(a.get("Target", ""))
+            log("Seek 参数:", a)
+            target = a.get("Target") or a.get("DesiredTime") or a.get("SeekTarget") or ""
+            e.seek(target)
             return build_soap_response(AVT, action, {})
         if action == "Next":
             e.play_next()
