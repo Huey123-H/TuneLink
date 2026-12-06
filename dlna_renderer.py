@@ -1081,8 +1081,12 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.split("?")[0] != "/control":
             if srv.engine.disconnected:
                 return self._send(b"disconnected", "text/plain; charset=utf-8", 503)
-            log("SOAP", self.headers.get("SOAPACTION", "").strip('"').split("#")[-1],
-                "from", self.client_address[0])
+            act_log = self.headers.get("SOAPACTION", "").strip('"').split("#")[-1]
+            if act_log not in ("GetPositionInfo", "GetTransportInfo", "GetVolume",
+                               "GetMediaInfo", "GetTransportSettings",
+                               "GetCurrentTransportActions", "GetDeviceCapabilities",
+                               "GetMute", "GetVolume"):
+                log("SOAP", act_log, "from", self.client_address[0])
         if self.path.split("?")[0] == "/control":
             return self._control()
         length = int(self.headers.get("Content-Length") or 0)
@@ -1337,6 +1341,7 @@ class Ssdp(threading.Thread):
 
         sock.settimeout(1.0)
         last_notify = 0.0
+        last_seen = {}
         while not self.stop_flag:
             try:
                 data, addr = sock.recvfrom(4096)
@@ -1350,7 +1355,11 @@ class Ssdp(threading.Thread):
                     m = re.search(r"(?im)^ST:\s*(\S+)", text)
                     st = m.group(1) if m else "ssdp:all"
                     if "dial" not in st.lower():
-                        log("发现请求来自", addr[0], "ST=", st)
+                        key = (addr[0], st)
+                        now = time.time()
+                        if now - last_seen.get(key, 0) > 60:
+                            last_seen[key] = now
+                            log("发现请求来自", addr[0], "ST=", st)
                     for tst, usn in self._targets():
                         if st in ("ssdp:all", tst):
                             self.respond(sock, addr, tst, usn)

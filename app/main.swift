@@ -2796,8 +2796,22 @@ final class RendererLauncher {
         }
     }
 
+    func trimLog() {
+        let fm = FileManager.default
+        guard let attrs = try? fm.attributesOfItem(atPath: logPath),
+              let size = attrs[.size] as? Int, size > 5 * 1024 * 1024 else { return }
+        guard let fh = FileHandle(forReadingAtPath: logPath) else { return }
+        defer { try? fh.close() }
+        let keep = 512 * 1024
+        try? fh.seek(toOffset: UInt64(size - keep))
+        let tail = (try? fh.readToEnd()) ?? Data()
+        let data = "[log trimmed at \(Date())]\n".data(using: .utf8)! + tail
+        try? data.write(to: URL(fileURLWithPath: logPath))
+    }
+
     func ensureStart() {
         guard !portOpen() else { return }
+        trimLog()
         // 本机已装 LaunchAgent 时交给 launchd，避免双实例
         if FileManager.default.fileExists(atPath: agentPlist) { return }
         guard let py = pythonPath(), let sp = scriptPath() else {
@@ -2871,6 +2885,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.applicationIconImage = icon
         }
         RendererLauncher.shared.ensureStart()
+        RendererLauncher.shared.trimLog()
+        Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { _ in
+            RendererLauncher.shared.trimLog()
+        }
         Player.shared.start()
         mainWC = MainWindowController()
         statusBar = StatusBarController(windowController: mainWC!)
