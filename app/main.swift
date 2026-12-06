@@ -1505,6 +1505,13 @@ final class MainWindowController: NSObject {
     @objc func onQuit() { NSApp.terminate(nil) }
 
     @objc func onConnectToggle() {
+        if !Player.shared.snap.online {
+            Player.shared.snap.connected = true
+            Player.shared.snap.online = true
+            updateConnectButton()
+            RendererLauncher.shared.restart()
+            return
+        }
         let connected = Player.shared.snap.connected
         Player.shared.snap.connected = !connected
         updateConnectButton()
@@ -1607,7 +1614,7 @@ final class MainWindowController: NSObject {
                 immersive.animator().alphaValue = 1
             }
         } else {
-            immersive.resetChrome()
+            immersive.stopChromeTimer()
             NSAnimationContext.runAnimationGroup { ctx in
                 ctx.duration = 0.24
                 immersive.animator().alphaValue = 0
@@ -2026,6 +2033,15 @@ final class ImmersiveView: NSView, WKScriptMessageHandler {
         let t = Timer(timeInterval: 3.0, repeats: false) { [weak self] _ in self?.hideChrome(true) }
         RunLoop.main.add(t, forMode: .common)
         idleTimer = t
+    }
+
+    func stopChromeTimer() {
+        idleTimer?.invalidate()
+        idleTimer = nil
+        hideChrome(false)
+        CATransaction.begin(); CATransaction.setAnimationDuration(0.2)
+        chromeScrim.opacity = 1
+        CATransaction.commit()
     }
 
     func resetChrome() {
