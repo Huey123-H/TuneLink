@@ -414,6 +414,7 @@ class Engine:
         self.duration = 0.0
         self.stalled = False
         self.play_mode = "NORMAL"
+        self.force_ffplay = False
         self.ipc_path = ""
         self.disconnected = False
         self.next_uri = ""
@@ -661,7 +662,7 @@ class Engine:
         if not self.uri:
             return
         vol = 0 if self.muted else int(round(self._gain()))
-        if MPV:
+        if MPV and not self.force_ffplay:
             self.ipc_path = "/tmp/dsh-mpv-%d-%d.sock" % (os.getpid(), int(time.time() * 1000))
             try:
                 os.unlink(self.ipc_path)
@@ -725,10 +726,17 @@ class Engine:
                 return
             retries += 1
             miss = 0
-            log("mpv 无响应，重开第 %d 次" % retries)
             with self.lock:
                 if self.uri != uri:
                     return
+                err = self.last_err[:200]
+            log("mpv 无响应，重开第 %d 次，错误: %s" % (retries, err))
+            with self.lock:
+                if self.uri != uri:
+                    return
+                if retries >= 1 and MPV:
+                    self.force_ffplay = True
+                    log("改用 ffplay 重试")
                 self._kill()
                 self._spawn(0.0, watch=False)
 
