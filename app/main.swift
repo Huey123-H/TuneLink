@@ -145,7 +145,7 @@ struct Snapshot {
     var album = ""
     var position: Double = 0
     var duration: Double = 0
-    var volume: Int = 85
+    var volume: Double = 85
     var muted = false
     var art = ""
     var online = false
@@ -412,7 +412,8 @@ final class Player {
                 s.album = o["album"] as? String ?? ""
                 s.position = o["position"] as? Double ?? 0
                 s.duration = o["duration"] as? Double ?? 0
-                s.volume = o["volume"] as? Int ?? 85
+                if let dv = o["volume"] as? Double { s.volume = dv }
+                else if let iv = o["volume"] as? Int { s.volume = Double(iv) }
                 s.muted = o["muted"] as? Bool ?? false
                 s.art = o["art"] as? String ?? ""
                 s.connected = o["connected"] as? Bool ?? true
@@ -1507,8 +1508,9 @@ final class MainWindowController: NSObject {
     @objc func onNext() { Player.shared.send("next") }
     @objc func onSeek() { Player.shared.send("seek", progress.doubleValue) }
     @objc func onVolume() {
-        volumeLabel.stringValue = "\(Int(volumeSlider.doubleValue))"
-        Player.shared.send("volume", Int(volumeSlider.doubleValue))
+        let v = (volumeSlider.doubleValue * 10).rounded() / 10
+        volumeLabel.stringValue = "\(Int(round(v)))"
+        Player.shared.send("volume", v)
     }
     @objc func onMute() { Player.shared.send("mute") }
     @objc func onFolder() {

@@ -600,7 +600,7 @@ class Engine:
     def _spawn(self, offset=0.0, watch=True):
         if not self.uri:
             return
-        vol = 0 if self.muted else self.volume
+        vol = 0 if self.muted else int(round(self._gain()))
         if MPV:
             self.ipc_path = "/tmp/dsh-mpv-%d-%d.sock" % (os.getpid(), int(time.time() * 1000))
             try:
@@ -746,18 +746,23 @@ class Engine:
             return self.paused_pos
         return 0.0
 
+    def _gain(self):
+        # UI 0-100 映射到播放器增益：开方曲线，低音量段更平缓，只有 0 才真正无声
+        v = max(0.0, min(100.0, float(self.volume)))
+        return max(0.0, min(100.0, 100.0 * (v / 100.0) ** 0.5))
+
     def set_volume(self, v):
         with self.lock:
-            self.volume = max(0, min(100, int(v)))
+            self.volume = max(0.0, min(100.0, float(v)))
+            g = self._gain()
             if self.proc and self.proc.poll() is None and self.state == "PLAYING":
                 if MPV:
-                    self._mpv_cmd(["set_property", "volume", self.volume])
+                    self._mpv_cmd(["set_property", "volume", g])
                 else:
-                    # 没有 mpv 时退回「按新音量重开」：会有一小段断音
                     pos = self.position()
                     self._kill()
                     self._spawn(pos)
-        log("音量:", self.volume)
+        log("音量:", round(self.volume, 1))
         self.notify_volume()
 
     def set_mute(self, muted):
@@ -1031,7 +1036,7 @@ class Handler(BaseHTTPRequestHandler):
             elif action == "seek":
                 e.seek_seconds(float(value or 0), relative=bool(data.get("relative")))
             elif action == "volume":
-                e.set_volume(int(float(value or 0)))
+                e.set_volume(float(value or 0))
             elif action == "disconnect":
                 e.disconnect()
             elif action == "reconnect":
