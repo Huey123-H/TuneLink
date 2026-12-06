@@ -506,8 +506,10 @@ class Engine:
                 return
         # 给手机一点时间下发下一首
         nxt, meta = "", ""
-        for _ in range(20):
+        for _ in range(80):
             with self.lock:
+                if self.uri != uri:
+                    return
                 nxt, meta = self.next_uri, self.next_meta
             if nxt:
                 break
@@ -664,8 +666,10 @@ class Engine:
             except OSError:
                 pass
             cmd = [MPV, "--no-video", "--no-terminal", "--really-quiet",
-                   "--demuxer-max-bytes=4MiB",
-                   "--demuxer-max-back-bytes=1MiB", "--audio-buffer=0.5",
+                   "--demuxer-max-bytes=32MiB",
+                   "--demuxer-max-back-bytes=8MiB", "--audio-buffer=0.5",
+                   "--cache=yes", "--cache-secs=120", "--demuxer-readahead-secs=60",
+                   "--network-timeout=30",
                    "--input-ipc-server=" + self.ipc_path,
                    "--volume=%d" % vol]
             if self.muted:
@@ -765,6 +769,7 @@ class Engine:
         pos = parse_time(target)
         if pos is None:
             return
+        log("执行 Seek ->", target, "模式", self.state)
         with self.lock:
             was_paused = self.state == "PAUSED_PLAYBACK"
             if MPV and self.proc and self.proc.poll() is None:
