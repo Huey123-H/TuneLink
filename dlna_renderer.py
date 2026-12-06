@@ -415,6 +415,7 @@ class Engine:
         self.stalled = False
         self.play_mode = "NORMAL"
         self.force_ffplay = False
+        self.ended = False
         self.ipc_path = ""
         self.disconnected = False
         self.next_uri = ""
@@ -508,10 +509,13 @@ class Engine:
             if self.proc is not p or self.uri != uri:
                 return
         # 给手机一点时间下发下一首
+        with self.lock:
+            self.ended = True
         nxt, meta = "", ""
-        for _ in range(80):
+        for _ in range(300):
             with self.lock:
                 if self.uri != uri:
+                    self.ended = False
                     return
                 nxt, meta = self.next_uri, self.next_meta
             if nxt:
@@ -525,6 +529,7 @@ class Engine:
             log("结束检查 mode=%s nxt=%r uri=%r" % (self.play_mode, self.next_uri, self.uri))
             if not nxt and self.play_mode in ("REPEAT_ONE", "REPEAT_ALL") and self.uri:
                 nxt, meta = self.uri, self.meta
+            self.ended = False
             if not nxt:
                 self.state = "STOPPED"
                 self.paused_pos = 0.0
@@ -808,6 +813,8 @@ class Engine:
         self.seek(ddhhmmss(pos))
 
     def position(self):
+        if self.ended and self.duration > 0:
+            return self.duration
         if MPV and self.proc and self.state in ("PLAYING", "PAUSED_PLAYBACK"):
             v = self._mpv_cmd(["get_property", "time-pos"])
             if isinstance(v, (int, float)):

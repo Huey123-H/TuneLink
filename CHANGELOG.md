@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.19 — 2026-12-07
+
+- 曲目结束后保持 PLAYING 并停在总时长位置，最多等 30 秒手机下发下一首，避免过早广播结束导致手机断开
+
 ## 1.3.18 — 2026-12-07
 
 - 在 GetCurrentTransportActions 中声明 Next/Previous，GetMediaInfo 返回真实的 NextURI，促使手机提前下发下一首
