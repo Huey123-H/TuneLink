@@ -821,6 +821,7 @@ final class MainWindowController: NSObject {
     private var currentLine = -1
     private var renderedKey = ""
     private var connectButton: HoverButton?
+    private let stalledHint = NSTextField(labelWithString: "")
     private var immersive: ImmersiveView!
     private var immersiveOn = false
     private var pinned = false
@@ -1075,6 +1076,16 @@ final class MainWindowController: NSObject {
         plus.frame = NSRect(x: bar.bounds.width - 28, y: 11, width: 24, height: 20)
         bar.addSubview(plus)
 
+        stalledHint.stringValue = "手机投播卡住了\n在华为音乐里停止投播 → 杀掉 App 重开 → 再投一次"
+        stalledHint.font = .systemFont(ofSize: 11.5, weight: .medium)
+        stalledHint.textColor = NSColor.systemOrange
+        stalledHint.alignment = .center
+        stalledHint.maximumNumberOfLines = 2
+        stalledHint.lineBreakMode = .byWordWrapping
+        stalledHint.frame = NSRect(x: 24, y: 62, width: W - 48, height: 40)
+        stalledHint.isHidden = true
+        effect.addSubview(stalledHint)
+
         // 空态卡片
         emptyCard = makeGlass(NSRect(x: 40, y: y(120, 380), width: 340, height: 380), radius: 30)
         effect.addSubview(emptyCard)
@@ -1216,6 +1227,7 @@ final class MainWindowController: NSObject {
 
     private func refresh() {
         updateConnectButton()
+        stalledHint.isHidden = !(Player.shared.snap.online && Player.shared.snap.stalled)
         let p = Player.shared
         let s = p.snap
         let empty = s.title.isEmpty
