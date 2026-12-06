@@ -647,9 +647,9 @@ class Engine:
                         self.duration = float(d)
                 continue
             miss += 1
-            if miss < 8:
+            if miss < 5:
                 continue
-            if retries >= 2:
+            if retries >= 1:
                 log("mpv 多次无法起播，暂停")
                 with self.lock:
                     self.state = "PAUSED_PLAYBACK"
