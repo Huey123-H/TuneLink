@@ -9,7 +9,7 @@
 - 依赖：python3、ffplay（ffmpeg）
 
 用法：
-    python3 dlna_renderer.py                 # 默认名字 "Perch"
+    python3 dlna_renderer.py                 # 默认名字 "TuneLink"
     python3 dlna_renderer.py --name 书房音响
 """
 
@@ -374,7 +374,7 @@ def mac_notify(text):
     try:
         safe = str(text).replace('"', "'").replace("\\", "")[:80]
         subprocess.run(
-            ["osascript", "-e", 'display notification "%s" with title "Perch"' % safe],
+            ["osascript", "-e", 'display notification "%s" with title "TuneLink"' % safe],
             timeout=3, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except Exception:
         pass
@@ -907,7 +907,7 @@ class Handler(BaseHTTPRequestHandler):
             })
         if path == "/favicon.ico":
             return self._send(b"", "image/x-icon", 204)
-        return self._send("Perch".encode("utf-8"), "text/plain; charset=utf-8")
+        return self._send("TuneLink".encode("utf-8"), "text/plain; charset=utf-8")
 
     def do_SUBSCRIBE(self):
         srv = self.server
@@ -1231,7 +1231,7 @@ class Ssdp(threading.Thread):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--name", default="Perch")
+    ap.add_argument("--name", default="TuneLink")
     ap.add_argument("--port", type=int, default=47999)
     ap.add_argument("--ip", default=None, help="本机局域网 IP，默认自动探测")
     ap.add_argument("--no-notify", action="store_true", help="关掉投播时的系统通知")

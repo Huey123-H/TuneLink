@@ -138,7 +138,7 @@ requestAnimationFrame(frame);
 """#
 
 struct Snapshot {
-    var name = "Perch"
+    var name = "TuneLink"
     var state = "STOPPED"
     var title = ""
     var artist = ""
@@ -470,7 +470,7 @@ final class Player {
 
     private func fetchAmll(_ sid: Int, key: String, title: String, artist: String) {
         let dir = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Caches/Perch/lyrics", isDirectory: true)
+            .appendingPathComponent("Library/Caches/TuneLink/lyrics", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("\(sid).ttml")
         if let data = try? Data(contentsOf: file), let text = String(data: data, encoding: .utf8) {
@@ -483,7 +483,7 @@ final class Player {
         guard let url = comp.url else { return }
         var req = URLRequest(url: url)
         req.timeoutInterval = 8
-        req.setValue("Perch/1.0", forHTTPHeaderField: "User-Agent")
+        req.setValue("TuneLink/1.0", forHTTPHeaderField: "User-Agent")
         URLSession.shared.dataTask(with: req) { [weak self] data, _, _ in
             guard let self, let data,
                   let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -497,7 +497,7 @@ final class Player {
                   let gurl = URL(string: "https://api.amll.dev/v1/lyrics/get?ncmMusicId=\(ncm)") else { return }
             var greq = URLRequest(url: gurl)
             greq.timeoutInterval = 8
-            greq.setValue("Perch/1.0", forHTTPHeaderField: "User-Agent")
+            greq.setValue("TuneLink/1.0", forHTTPHeaderField: "User-Agent")
             URLSession.shared.dataTask(with: greq) { [weak self] data2, _, _ in
                 guard let self, let data2,
                       let obj2 = try? JSONSerialization.jsonObject(with: data2) as? [String: Any],
@@ -863,7 +863,7 @@ final class MainWindowController: NSObject {
                           backing: .buffered,
                           defer: false)
         super.init()
-        window.title = "Perch"
+        window.title = "TuneLink"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
@@ -1151,7 +1151,7 @@ final class MainWindowController: NSObject {
         s.frame = NSRect(x: 20, y: 178, width: w - 40, height: 18)
         emptyContent.addSubview(s)
 
-        let steps = ["① 手机和 Mac 连同一个 Wi-Fi", "② 选择「Perch」"]
+        let steps = ["① 手机和 Mac 连同一个 Wi-Fi", "② 选择「TuneLink」"]
         var yy: CGFloat = 120
         for line in steps {
             let l = NSTextField(labelWithString: line)
@@ -2731,7 +2731,7 @@ final class RendererLauncher {
     static let shared = RendererLauncher()
     private var proc: Process?
     private let agentPlist = NSHomeDirectory() + "/Library/LaunchAgents/com.local.dlna-renderer.plist"
-    private let logPath = NSHomeDirectory() + "/Library/Logs/Perch-renderer.log"
+    private let logPath = NSHomeDirectory() + "/Library/Logs/TuneLink-renderer.log"
 
     func pythonPath() -> String? {
         for p in ["/opt/homebrew/bin/python3", "/usr/local/bin/python3", "/usr/bin/python3"]
@@ -2784,7 +2784,7 @@ final class RendererLauncher {
         }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: py)
-        p.arguments = [sp, "--name", "Perch"]
+        p.arguments = [sp, "--name", "TuneLink"]
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
         p.environment = env
@@ -2885,7 +2885,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appItem = NSMenuItem()
         main.addItem(appItem)
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "关于 Perch",
+        appMenu.addItem(withTitle: "关于 TuneLink",
                         action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
                         keyEquivalent: "")
         appMenu.addItem(.separator())

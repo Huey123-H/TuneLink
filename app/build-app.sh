@@ -16,9 +16,9 @@ else
 fi
 
 if [ -w /Applications ]; then
-    APP="/Applications/Perch.app"
+    APP="/Applications/TuneLink.app"
 else
-    APP="$HOME/Applications/Perch.app"
+    APP="$HOME/Applications/TuneLink.app"
 fi
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
@@ -31,9 +31,9 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key><string>MusicReceiver</string>
-    <key>CFBundleIdentifier</key><string>local.dsh.perch</string>
-    <key>CFBundleName</key><string>Perch</string>
-    <key>CFBundleDisplayName</key><string>Perch</string>
+    <key>CFBundleIdentifier</key><string>local.dsh.tunelink</string>
+    <key>CFBundleName</key><string>TuneLink</string>
+    <key>CFBundleDisplayName</key><string>TuneLink</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>1.3</string>
@@ -52,5 +52,5 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 PLIST
 codesign --force --deep --sign - "$APP" >/dev/null 2>&1
 # 清掉旧位置，避免出现两个
-rm -rf "$HOME/Applications/Perch.app"
+rm -rf "$HOME/Applications/TuneLink.app"
 echo "已生成：$APP"
