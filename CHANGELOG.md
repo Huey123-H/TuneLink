@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.18 — 2026-12-07
+
+- 在 GetCurrentTransportActions 中声明 Next/Previous，GetMediaInfo 返回真实的 NextURI，促使手机提前下发下一首
+
 ## 1.3.17 — 2026-12-07
 
 - mpv 卡住时记录具体错误（HTTP 状态/连接失败）

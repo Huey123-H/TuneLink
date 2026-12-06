@@ -1177,8 +1177,8 @@ class Handler(BaseHTTPRequestHandler):
                 "MediaDuration": ddhhmmss(e.duration),
                 "CurrentURI": e.uri or "",
                 "CurrentURIMetaData": e.meta,
-                "NextURI": "",
-                "NextURIMetaData": "",
+                "NextURI": e.next_uri or "",
+                "NextURIMetaData": e.next_meta or "",
                 "PlayMedium": "NETWORK",
                 "RecordMedium": "NOT_IMPLEMENTED",
                 "WriteStatus": "NOT_IMPLEMENTED",
@@ -1195,7 +1195,7 @@ class Handler(BaseHTTPRequestHandler):
             })
         if action == "GetCurrentTransportActions":
             return build_soap_response(AVT, action, {
-                "Actions": "Play,Stop,Pause,Seek",
+                "Actions": "Play,Stop,Pause,Seek,Next,Previous",
             })
         if action == "GetDeviceCapabilities":
             return build_soap_response(AVT, action, {
