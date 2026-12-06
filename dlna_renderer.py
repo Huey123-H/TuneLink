@@ -413,6 +413,7 @@ class Engine:
         self.paused_pos = 0.0
         self.duration = 0.0
         self.stalled = False
+        self.play_mode = "NORMAL"
         self.ipc_path = ""
         self.disconnected = False
         self.next_uri = ""
@@ -476,6 +477,45 @@ class Engine:
                     p.kill()
                 except Exception:
                     pass
+
+    def _end_watch(self, p, uri):
+        try:
+            p.wait()
+        except Exception:
+            pass
+        time.sleep(0.15)
+        with self.lock:
+            if self.proc is not p or self.uri != uri:
+                return
+        # 给手机一点时间下发下一首
+        nxt, meta = "", ""
+        for _ in range(20):
+            with self.lock:
+                nxt, meta = self.next_uri, self.next_meta
+            if nxt:
+                break
+            time.sleep(0.1)
+        with self.lock:
+            if self.proc is not p or self.uri != uri:
+                return
+            self.proc = None
+            self.ipc_path = ""
+            log("结束检查 mode=%s nxt=%r uri=%r" % (self.play_mode, self.next_uri, self.uri))
+            if not nxt and self.play_mode in ("REPEAT_ONE", "REPEAT_ALL") and self.uri:
+                nxt, meta = self.uri, self.meta
+            if not nxt:
+                self.state = "STOPPED"
+                self.paused_pos = 0.0
+            else:
+                self.next_uri = ""
+                self.next_meta = ""
+        if nxt:
+            log("自动播放下一首:", nxt[:80])
+            self.set_uri(nxt, meta)
+            self.play()
+        else:
+            self.notify_state()
+            log("播放结束")
 
     def _read_stderr(self, p):
         try:
@@ -623,6 +663,7 @@ class Engine:
         self.proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         self.last_err = ""
         threading.Thread(target=self._read_stderr, args=(self.proc,), daemon=True).start()
+        threading.Thread(target=self._end_watch, args=(self.proc, self.uri), daemon=True).start()
         self.started = time.time() - offset
         self.state = "PLAYING"
         if MPV and watch:
@@ -1109,9 +1150,14 @@ class Handler(BaseHTTPRequestHandler):
                 "RecordMedium": "NOT_IMPLEMENTED",
                 "WriteStatus": "NOT_IMPLEMENTED",
             })
+        if action == "SetPlayMode":
+            mode = a.get("NewPlayMode", "NORMAL")
+            if mode in ("NORMAL", "REPEAT_ONE", "REPEAT_ALL", "SHUFFLE"):
+                e.play_mode = mode
+            return build_soap_response(AVT, action, {})
         if action == "GetTransportSettings":
             return build_soap_response(AVT, action, {
-                "PlayMode": "NORMAL",
+                "PlayMode": e.play_mode,
                 "RecQualityMode": "NOT_IMPLEMENTED",
             })
         if action == "GetCurrentTransportActions":
@@ -1303,19 +1349,6 @@ def main():
         device_type=DEVICE_TYPE, name=args.name, udn=udn,
         avt=AVT, avt_id=SERVICE_ID[AVT], rcs=RCS, rcs_id=SERVICE_ID[RCS],
         cms=CMS, cms_id=SERVICE_ID[CMS])
-
-    def watch():
-        while True:
-            time.sleep(1)
-            with engine.lock:
-                p = engine.proc
-                if p and p.poll() is not None and engine.state == "PLAYING":
-                    engine.proc = None
-                    engine.state = "STOPPED"
-                    log("播放结束")
-                    engine.notify_state()
-
-    threading.Thread(target=watch, daemon=True).start()
 
     ssdp = Ssdp(ifaces, args.port, udn, engine)
     ssdp.start()
