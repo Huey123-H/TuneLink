@@ -493,7 +493,9 @@ class Engine:
             self.started = time.time()
         self._spawn(0.0)
         self.notify_state()
-        threading.Thread(target=self._probe_duration, args=(uri,), daemon=True).start()
+        # 手机投播代理通常只允许一个连接，ffprobe 再开一路会把 mpv 饿死
+        if not uri.lower().startswith(("http://", "https://")):
+            threading.Thread(target=self._probe_duration, args=(uri,), daemon=True).start()
 
     def _end_watch(self, p, uri):
         try:

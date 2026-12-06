@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.16 — 2026-12-07
+
+- 网络投播源不再额外跑 ffprobe 探测时长：华为手机代理通常只允许一个连接，ffprobe 会占住通道，导致 mpv 一直 core-idle、无声、seek 无效
+
 ## 1.3.15 — 2026-12-07
 
 - mpv 加大网络缓冲（cache 120s / readahead 60s），减少手机代理中途断流

@@ -23,7 +23,7 @@
 
 ## 安装
 
-1. 下载 [TuneLink-1.3.dmg](https://github.com/Huey123-H/TuneLink/releases/download/v1.3.15/TuneLink-1.3.15.dmg)，双击打开
+1. 下载 [TuneLink-1.3.dmg](https://github.com/Huey123-H/TuneLink/releases/download/v1.3.16/TuneLink-1.3.16.dmg)，双击打开
 2. 把 `TuneLink` 拖进「应用程序」
 3. 目标 Mac 需要先装 **mpv**（推荐）：
 
