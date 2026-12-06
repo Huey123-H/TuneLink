@@ -512,7 +512,7 @@ class Engine:
         with self.lock:
             self.ended = True
         nxt, meta = "", ""
-        for _ in range(300):
+        for _ in range(15):
             with self.lock:
                 if self.uri != uri:
                     self.ended = False
@@ -783,7 +783,7 @@ class Engine:
     def seek(self, target):
         pos = parse_time(target)
         if pos is None:
-            return
+            return False
         log("执行 Seek ->", target, "模式", self.state)
         with self.lock:
             was_paused = self.state == "PAUSED_PLAYBACK"
@@ -804,7 +804,15 @@ class Engine:
                         pass
                     self.state = "PAUSED_PLAYBACK"
         self.notify_state()
+        # 校验是否真的跳过去了（不可 seek 的流会原地不动）
+        if MPV and self.proc and self.proc.poll() is None:
+            time.sleep(0.35)
+            cur = self._mpv_cmd(["get_property", "time-pos"])
+            if isinstance(cur, (int, float)) and abs(float(cur) - pos) > 3.0:
+                log("跳转未生效：目标 %.1f 实际 %.1f" % (pos, float(cur)))
+                return False
         log("跳转到", ddhhmmss(pos))
+        return True
 
     def seek_seconds(self, pos, relative=False):
         if relative:
@@ -1152,7 +1160,8 @@ class Handler(BaseHTTPRequestHandler):
         if action == "Seek":
             log("Seek 参数:", a)
             target = a.get("Target") or a.get("DesiredTime") or a.get("SeekTarget") or ""
-            e.seek(target)
+            if not e.seek(target):
+                return build_soap_fault(701, "Transition not available")
             return build_soap_response(AVT, action, {})
         if action == "Next":
             e.play_next()

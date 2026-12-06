@@ -23,7 +23,7 @@
 
 ## 安装
 
-1. 下载 [TuneLink-1.3.dmg](https://github.com/Huey123-H/TuneLink/releases/download/v1.3.19/TuneLink-1.3.19.dmg)，双击打开
+1. 下载 [TuneLink-1.3.dmg](https://github.com/Huey123-H/TuneLink/releases/download/v1.3.20/TuneLink-1.3.20.dmg)，双击打开
 2. 把 `TuneLink` 拖进「应用程序」
 3. 目标 Mac 需要先装 **mpv**（推荐）：
 
@@ -64,6 +64,12 @@ sh app/build-app.sh
 - `dlna_renderer.py`：Python 标准库实现的 DLNA 渲染器。SSDP 组播、设备描述、SOAP 控制、GENA 事件，播放交给 `mpv`（JSON IPC 控制音量/暂停/seek），无 mpv 时退回 `ffplay`。
 - `app/main.swift`：单文件 AppKit 应用。1 秒轮询 `/status`，拉取网易云歌词与 AMLL 逐字时间轴，原生渲染 + WKWebView 舞台。
 - 歌词缓存：`~/Library/Caches/TuneLink/lyrics/`（20MB LRU）。
+
+## 华为投播的固有限制
+
+- 华为音乐投到第三方 DLNA 时通常**不发送下一首 URI**（`SetNextAVTransportURI`），渲染器没有队列，无法自己接歌；能否连播取决于手机端是否下发。
+- 手机本地文件的投播代理流通常**不可 seek**；TuneLink 会对这类 `Seek` 返回 UPnP 701，手机端会表现为拖不动，这是源的限制。
+- 第三方 DLNA 投播需要手机保持亮屏/前台，息屏后华为可能停止代理。
 
 ## 已知限制
 
