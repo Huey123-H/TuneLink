@@ -412,6 +412,7 @@ class Engine:
         self.started = 0.0
         self.paused_pos = 0.0
         self.duration = 0.0
+        self.stalled = False
         self.ipc_path = ""
         self.disconnected = False
         self.next_uri = ""
@@ -504,6 +505,7 @@ class Engine:
             self.state = "STOPPED"
             self.paused_pos = 0.0
             self.duration = 0.0
+            self.stalled = False
         log("收到投播地址:", uri)
         title = self._meta_title()
         if title:
@@ -653,6 +655,7 @@ class Engine:
                 log("mpv 多次无法起播，暂停")
                 with self.lock:
                     self.state = "PAUSED_PLAYBACK"
+                    self.stalled = True
                     self.paused_pos = last_pos
                     self._kill()
                 self.notify_state()
@@ -938,6 +941,7 @@ class Handler(BaseHTTPRequestHandler):
                 "album": e._meta_album(),
                 "art": e._meta_art(),
                 "uri": e.uri or "",
+                "stalled": bool(getattr(e, "stalled", False)),
                 "position": round(e.position(), 1),
                 "duration": round(e.duration, 1),
                 "volume": e.volume,

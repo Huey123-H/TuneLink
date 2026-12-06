@@ -150,6 +150,7 @@ struct Snapshot {
     var art = ""
     var online = false
     var connected = true
+    var stalled = false
     var canPrev = false
     var canNext = false
     var nextTitle = ""
@@ -415,6 +416,7 @@ final class Player {
                 s.muted = o["muted"] as? Bool ?? false
                 s.art = o["art"] as? String ?? ""
                 s.connected = o["connected"] as? Bool ?? true
+                s.stalled = o["stalled"] as? Bool ?? false
                 s.canPrev = o["can_prev"] as? Bool ?? false
                 s.canNext = o["can_next"] as? Bool ?? false
                 s.nextTitle = o["next_title"] as? String ?? ""
@@ -1273,6 +1275,7 @@ final class MainWindowController: NSObject {
 
     private func stateText(_ state: String, _ online: Bool, _ connected: Bool) -> String {
         if online && !connected { return "已断开" }
+        if Player.shared.snap.stalled { return "投播源无响应" }
         switch state {
         case "PLAYING": return "正在播放"
         case "PAUSED_PLAYBACK": return "已暂停"
