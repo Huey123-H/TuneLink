@@ -595,7 +595,7 @@ class Engine:
             if self.uri == uri and d > 0:
                 self.duration = d
 
-    def _spawn(self, offset=0.0):
+    def _spawn(self, offset=0.0, watch=True):
         if not self.uri:
             return
         vol = 0 if self.muted else self.volume
@@ -623,6 +623,48 @@ class Engine:
         threading.Thread(target=self._read_stderr, args=(self.proc,), daemon=True).start()
         self.started = time.time() - offset
         self.state = "PLAYING"
+        if MPV and watch:
+            threading.Thread(target=self._mpv_watch, args=(self.uri,), daemon=True).start()
+
+    def _mpv_watch(self, uri):
+        miss = 0
+        retries = 0
+        last_pos = 0.0
+        while True:
+            time.sleep(1.0)
+            if self.uri != uri:
+                return
+            p = self.proc
+            if p is None or p.poll() is not None:
+                return
+            pos = self._mpv_cmd(["get_property", "time-pos"])
+            if isinstance(pos, (int, float)):
+                miss = 0
+                last_pos = float(pos)
+                if self.duration <= 0:
+                    d = self._mpv_cmd(["get_property", "duration"])
+                    if isinstance(d, (int, float)) and d > 0:
+                        self.duration = float(d)
+                continue
+            miss += 1
+            if miss < 8:
+                continue
+            if retries >= 2:
+                log("mpv 多次无法起播，暂停")
+                with self.lock:
+                    self.state = "PAUSED_PLAYBACK"
+                    self.paused_pos = last_pos
+                    self._kill()
+                self.notify_state()
+                return
+            retries += 1
+            miss = 0
+            log("mpv 无响应，重开第 %d 次" % retries)
+            with self.lock:
+                if self.uri != uri:
+                    return
+                self._kill()
+                self._spawn(0.0, watch=False)
 
     def play(self):
         with self.lock:
@@ -640,7 +682,7 @@ class Engine:
                 self.started = time.time() - self.paused_pos
                 self.state = "PLAYING"
             elif self.uri:
-                self._spawn(0.0)
+                self._spawn(self.paused_pos if self.state == "PAUSED_PLAYBACK" else 0.0)
         self.notify_state()
         log("播放")
 
@@ -1270,7 +1312,7 @@ def main():
     ssdp.start()
     t = threading.Thread(target=httpd.serve_forever, daemon=True)
     t.start()
-    log("播放器：%s" % FFPLAY)
+    log("播放器：%s" % (MPV or FFPLAY))
     log("设备已上线：%s" % args.name)
     log("描述：http://%s:%d/device.xml" % (ip, args.port))
     log("在同一 Wi-Fi 下，用华为音乐播放页的「多屏互动」找它")

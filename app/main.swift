@@ -1629,6 +1629,22 @@ final class MainWindowController: NSObject {
 
 // MARK: - 沉浸歌词
 
+final class GradientScrim: NSView {
+    override func makeBackingLayer() -> CALayer {
+        let l = CAGradientLayer()
+        l.colors = [NSColor.black.withAlphaComponent(0).cgColor,
+                    NSColor.black.withAlphaComponent(0.55).cgColor]
+        l.startPoint = CGPoint(x: 0.5, y: 1)
+        l.endPoint = CGPoint(x: 0.5, y: 0)
+        return l
+    }
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+    }
+    required init?(coder: NSCoder) { fatalError() }
+}
+
 final class ImmersiveView: NSView, WKScriptMessageHandler {
     enum LyricStyle: Int { case flow = 0, stairs = 1, mirror = 2 }
     var accent: NSColor = NSColor.systemBlue {
@@ -1719,7 +1735,7 @@ final class ImmersiveView: NSView, WKScriptMessageHandler {
     private var tick: Timer?
     private var idleTimer: Timer?
     private var chromeHidden = false
-    private let chromeScrim = CAGradientLayer()
+    private let chromeScrim = GradientScrim()
     private var trackArea: NSTrackingArea?
     private var posBase: Double = 0
     private var posAt: TimeInterval = 0
@@ -1740,13 +1756,6 @@ final class ImmersiveView: NSView, WKScriptMessageHandler {
     private func build() {
         layer?.backgroundColor = NSColor(calibratedWhite: 0.03, alpha: 1).cgColor
         layer?.isOpaque = true
-
-        chromeScrim.colors = [NSColor.black.withAlphaComponent(0).cgColor,
-                              NSColor.black.withAlphaComponent(0.55).cgColor]
-        chromeScrim.startPoint = CGPoint(x: 0.5, y: 1)
-        chromeScrim.endPoint = CGPoint(x: 0.5, y: 0)
-        chromeScrim.opacity = 0
-        layer?.addSublayer(chromeScrim)
 
         vignette.colors = [NSColor.black.withAlphaComponent(0.55).cgColor,
                            NSColor.clear.cgColor,
@@ -1867,6 +1876,8 @@ final class ImmersiveView: NSView, WKScriptMessageHandler {
         curBright.isHidden = false
         curChars.isHidden = true
         addSubview(curWrap)
+        chromeScrim.alphaValue = 0
+        addSubview(chromeScrim, positioned: .above, relativeTo: curWrap)
 
         curChars.anchorPoint = CGPoint(x: 0.5, y: 0.5)
         layer?.addSublayer(curChars)
@@ -2039,16 +2050,12 @@ final class ImmersiveView: NSView, WKScriptMessageHandler {
         idleTimer?.invalidate()
         idleTimer = nil
         hideChrome(false)
-        CATransaction.begin(); CATransaction.setAnimationDuration(0.2)
-        chromeScrim.opacity = 1
-        CATransaction.commit()
+        chromeScrim.animator().alphaValue = 1
     }
 
     func resetChrome() {
         hideChrome(false)
-        CATransaction.begin(); CATransaction.setAnimationDuration(0.2)
-        chromeScrim.opacity = 1
-        CATransaction.commit()
+        chromeScrim.animator().alphaValue = 1
         scheduleHide()
     }
 
@@ -2060,10 +2067,7 @@ final class ImmersiveView: NSView, WKScriptMessageHandler {
     private func hideChrome(_ hidden: Bool) {
         guard hidden != chromeHidden else { return }
         chromeHidden = hidden
-        CATransaction.begin()
-        CATransaction.setAnimationDuration(0.25)
-        chromeScrim.opacity = hidden ? 0 : 1
-        CATransaction.commit()
+        chromeScrim.animator().alphaValue = hidden ? 0 : 1
         var views: [NSView] = [titleLabel, artistLabel, progress, timeLabel, prevBtn, playBtn, nextBtn, exitBtn, styleButton, webButton] + modeButtons
         if let m = fontMinus { views.append(m) }
         if let p = fontPlus { views.append(p) }
@@ -2079,9 +2083,7 @@ final class ImmersiveView: NSView, WKScriptMessageHandler {
     override func layout() {
         super.layout()
         layoutSubviews()
-        CATransaction.begin(); CATransaction.setDisableActions(true)
-        chromeScrim.frame = CGRect(x: 0, y: 0, width: bounds.width, height: 190)
-        CATransaction.commit()
+        chromeScrim.frame = NSRect(x: 0, y: 0, width: bounds.width, height: 190)
     }
 
     private func layoutForStyle(_ animated: Bool) {
