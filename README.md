@@ -6,6 +6,8 @@
 
 ![主界面](screenshots/main.png)
 
+![图标](screenshots/icon.png)
+
 ## 特性
 
 - **DLNA / UPnP MediaRenderer**：SSDP 发现 + AVTransport / RenderingControl / ConnectionManager，手机端可直接投播、暂停、切歌、调音量、拖进度
@@ -77,6 +79,33 @@ sh app/build-app.sh
 - 与华为、网易云音乐、Apple 均无关联；文中提到的产品名称仅用于说明兼容性。
 - `mpv` / `ffplay` 由用户自行安装，遵循其各自许可证。
 - 「TuneLink」这个名称可能与其他产品重名，公开分发前请自行做商标检索。
+
+## 目录结构
+
+```
+app/
+  main.swift        # AppKit 应用（界面、歌词、舞台）
+  build-app.sh      # 编译 + 打包 .app
+  AppIcon.icns
+dlna_renderer.py    # DLNA 渲染器（Python 标准库 + mpv）
+scripts/
+  build-dmg.sh      # 用已构建的 App 生成 DMG
+tools/
+  make_icon.swift   # 图标生成脚本（CoreGraphics）
+screenshots/
+```
+
+## 构建 DMG
+
+```sh
+sh app/build-app.sh
+sh scripts/build-dmg.sh   # 输出 dist/TuneLink-<版本>.dmg
+```
+
+## 隐私与第三方
+
+- [隐私说明](PRIVACY.md)：不收集数据；会请求网易云与 AMLL 接口获取歌词/封面
+- [第三方与法律说明](THIRD_PARTY_NOTICES.md)：歌词版权、mpv 依赖、名称与图标说明
 
 ## License
 
