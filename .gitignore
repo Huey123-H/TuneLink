@@ -1,0 +1,8 @@
+.DS_Store
+__pycache__/
+*.pyc
+app/MusicReceiver
+app/MusicReceiver-arm64
+app/MusicReceiver-x86_64
+build/
+*.log
