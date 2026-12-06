@@ -852,7 +852,7 @@ final class MainWindowController: NSObject {
     private var renderedKey = ""
     private var queuePopover: NSPopover?
     private var queueAnchor: NSView?
-    private var connectButton: NSButton?
+    private var connectButton: HoverButton?
     private var immersive: ImmersiveView!
     private var immersiveOn = false
     private var pinned = false
@@ -1087,6 +1087,7 @@ final class MainWindowController: NSObject {
             bar.addSubview(b)
             if i == 1 { queueAnchor = b }
             if item.1 == "窗口置顶" { pinButton = b }
+            if item.2 == #selector(onConnectToggle) { connectButton = b }
         }
         let pct = NSTextField(labelWithString: "\(Int(round((UserDefaults.standard.double(forKey: "font.main") > 0 ? UserDefaults.standard.double(forKey: "font.main") : 1.0) * 100)))%")
         pct.font = .monospacedDigitSystemFont(ofSize: 9, weight: .regular)
@@ -1107,7 +1108,6 @@ final class MainWindowController: NSObject {
         plus.contentTintColor = NSColor.labelColor.withAlphaComponent(0.75)
         plus.frame = NSRect(x: bar.bounds.width - 28, y: 11, width: 24, height: 20)
         bar.addSubview(plus)
-        connectButton = nil
 
         // 空态卡片
         emptyCard = makeGlass(NSRect(x: 40, y: y(120, 380), width: 340, height: 380), radius: 30)
@@ -1236,7 +1236,20 @@ final class MainWindowController: NSObject {
 
     // MARK: 刷新
 
+    private func updateConnectButton() {
+        guard let b = connectButton else { return }
+        let on = Player.shared.snap.connected
+        let cfg = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular)
+        b.image = NSImage(systemSymbolName: on ? "wifi.slash" : "wifi", accessibilityDescription: nil)?
+            .withSymbolConfiguration(cfg)
+        b.contentTintColor = on ? NSColor.labelColor.withAlphaComponent(0.72) : NSColor.systemOrange
+        b.fastTip = on ? "断开连接" : "重新连接"
+        b.toolTip = b.fastTip
+        b.needsDisplay = true
+    }
+
     private func refresh() {
+        updateConnectButton()
         let p = Player.shared
         let s = p.snap
         let empty = s.title.isEmpty
